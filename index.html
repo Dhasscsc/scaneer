@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<title>ஆவண ஸ்கேனர்</title>
+<meta name="claude:search" content="Mobile document scanner in Tamil. Capture with the camera or pick photos, crop, rotate, apply clean-up filters, then save each page as JPG or combine all pages into one PDF. Works fully on the device; nothing is uploaded. Similar to CamScanner.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1b2433;--mu:#667085;--pr:#1d5fd1;--pt:#fff;--bd:#dde3ee;--dg:#d92d20;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1420;--card:#1a2233;--tx:#e8ecf5;--mu:#98a2b8;--pr:#5b95f5;--pt:#0b1020;--bd:#2c374d;--dg:#f97066}}
+:root[data-theme="dark"]{--bg:#0f1420;--card:#1a2233;--tx:#e8ecf5;--mu:#98a2b8;--pr:#5b95f5;--pt:#0b1020;--bd:#2c374d;--dg:#f97066}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Noto Sans Tamil","Latha",sans-serif;font-size:16px;max-width:760px;margin:0 auto;padding:12px 12px 90px}
+h1{font-size:20px;margin:6px 0 2px}
+.sub{color:var(--mu);font-size:13px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button,select,input[type=text]{font:inherit}
+.btn{flex:1;min-width:130px;border:0;border-radius:12px;padding:14px 10px;background:var(--pr);color:var(--pt);font-weight:600;cursor:pointer}
+.btn.sec{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.btn.dg{background:var(--dg);color:#fff}
+.btn:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+.pg{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px}
+.pg img{width:100%;height:170px;object-fit:contain;background:#8884;border-radius:8px;display:block}
+.pg .n{font-size:12px;color:var(--mu);margin:6px 0 4px;text-align:center}
+.mini{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.mini button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:8px;padding:6px 8px;font-size:14px;cursor:pointer}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:12px}
+.panel label{display:block;font-size:13px;color:var(--mu);margin:8px 0 4px}
+.panel select,.panel input[type=text]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+.empty{text-align:center;color:var(--mu);padding:34px 10px;border:2px dashed var(--bd);border-radius:14px;margin:14px 0}
+#ed{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#ed.on{display:flex}
+.edtop{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px;overflow:hidden}
+.wrap{position:relative;display:inline-block;overflow:hidden;line-height:0;max-width:100%;max-height:100%}
+#edc{max-width:100%;max-height:48vh;display:block}
+.crop{position:absolute;border:2px dashed #fff;box-shadow:0 0 0 999px rgba(0,0,0,.55);pointer-events:none}
+.ctl{padding:8px 12px 12px;background:var(--card);border-top:1px solid var(--bd);overflow:auto;max-height:44vh}
+.sl{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:8px;font-size:13px;color:var(--mu)}
+.sl input{width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:8px 12px;border-radius:20px;cursor:pointer;font-size:14px}
+.chip.on{background:var(--pr);color:var(--pt);border-color:var(--pr)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#111c;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;display:none;z-index:50;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+<h1>📄 ஆவண ஸ்கேனர்</h1>
+<div class="sub">போட்டோ எடுக்கவும் → சரிசெய்யவும் → JPG / PDF ஆக சேமிக்கவும். எல்லாம் உங்கள் மொபைலிலேயே நடக்கும், எதுவும் அப்லோட் ஆகாது.</div>
+
+<div class="row">
+  <button class="btn" id="bCam">📷 கேமரா</button>
+  <button class="btn sec" id="bGal">🖼️ கேலரி</button>
+</div>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fGal" accept="image/*" multiple hidden>
+
+<div id="empty" class="empty">இன்னும் பக்கங்கள் இல்லை.<br>மேலே கேமரா அல்லது கேலரி அழுத்தவும்.</div>
+<div class="grid" id="grid"></div>
+
+<div class="panel" id="out" style="display:none">
+  <b>PDF அமைப்பு</b>
+  <label>கோப்பு பெயர்</label>
+  <input type="text" id="fn">
+  <div class="row">
+    <div style="flex:1;min-width:140px"><label>தாள் அளவு</label>
+      <select id="psz"><option value="a4">A4 தாள்</option><option value="img">படத்தின் அளவு</option></select></div>
+    <div style="flex:1;min-width:140px"><label>ஓரம் (margin)</label>
+      <select id="pmg"><option value="0">இல்லை</option><option value="5" selected>சிறியது</option><option value="12">பெரியது</option></select></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn" id="bPdf">⬇️ PDF சேமி</button>
+    <button class="btn sec" id="bShare">📤 PDF பகிர் (WhatsApp)</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn dg" id="bClr">🗑️ அனைத்தையும் அழி</button>
+  </div>
+</div>
+
+<div id="ed">
+  <div class="edtop"><button class="chip" id="eCancel">✖ ரத்து</button><span id="eTitle">திருத்து</span><button class="chip on" id="eOk">✔ சரி</button></div>
+  <div class="stage"><div class="wrap" id="wrap"><canvas id="edc"></canvas><div class="crop" id="crop"></div></div></div>
+  <div class="ctl">
+    <div class="chips" id="fchips">
+      <button class="chip" data-f="clear">தெளிவான</button>
+      <button class="chip" data-f="doc">சாம்பல் ஆவணம்</button>
+      <button class="chip" data-f="bw">கருப்பு-வெள்ளை</button>
+      <button class="chip" data-f="orig">ஒரிஜினல்</button>
+    </div>
+    <div class="chips">
+      <button class="chip" id="rL">⟲ இடது சுழற்று</button>
+      <button class="chip" id="rR">⟳ வலது சுழற்று</button>
+    </div>
+    <div class="sl">மேல்<input type="range" min="0" max="45" value="0" id="cT"></div>
+    <div class="sl">கீழ்<input type="range" min="0" max="45" value="0" id="cB"></div>
+    <div class="sl">இடது<input type="range" min="0" max="45" value="0" id="cL"></div>
+    <div class="sl">வலது<input type="range" min="0" max="45" value="0" id="cR"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const Z={l:0,t:0,r:0,b:0};
+let pages=[],ed=null,DL=null;
+try{ if(window.claude&&claude.use){ claude.use("downloads").then(d=>{DL=d}).catch(()=>{}); } }catch(e){}
+
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
+
+function loadFile(f){return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const s=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c)};
+  im.onerror=rej;im.src=u})}
+
+function shrink(src,m){const s=Math.min(1,m/Math.max(src.width,src.height));
+  const c=document.createElement('canvas');c.width=Math.round(src.width*s);c.height=Math.round(src.height*s);
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
+
+function applyFilter(cv,m){
+  if(m==='orig')return;
+  const x=cv.getContext('2d'),d=x.getImageData(0,0,cv.width,cv.height),a=d.data,h=new Uint32Array(256);let tot=0;
+  for(let i=0;i<a.length;i+=16){h[(a[i]*.299+a[i+1]*.587+a[i+2]*.114)|0]++;tot++}
+  const pct=p=>{let t=tot*p,s=0;for(let k=0;k<256;k++){s+=h[k];if(s>=t)return k}return 255};
+  const lo=pct(.01),hi=Math.max(pct(.8),lo+30);
+  if(m==='clear'){const k=Math.min(2,255/hi);
+    for(let i=0;i<a.length;i+=4){a[i]=Math.min(255,a[i]*k);a[i+1]=Math.min(255,a[i+1]*k);a[i+2]=Math.min(255,a[i+2]*k)}}
+  else{
+    for(let i=0;i<a.length;i+=4){
+      let v=((a[i]*.299+a[i+1]*.587+a[i+2]*.114)-lo)/(hi-lo)*255;v=v<0?0:v>255?255:v;
+      if(m==='bw'){v=v>175?255:v<105?0:(v-105)*255/70}
+      a[i]=a[i+1]=a[i+2]=v}}
+  x.putImageData(d,0,0)}
+
+function process(src,rot,f,c,maxD){
+  const sw=src.width,sh=src.height,sw2=rot%180!==0,w=sw2?sh:sw,h=sw2?sw:sh;
+  const rc=document.createElement('canvas');rc.width=w;rc.height=h;
+  const r=rc.getContext('2d');r.translate(w/2,h/2);r.rotate(rot*Math.PI/180);r.drawImage(src,-sw/2,-sh/2);
+  const cx=w*c.l/100,cy=h*c.t/100,cw=w*(1-(c.l+c.r)/100),ch=h*(1-(c.t+c.b)/100);
+  const s=Math.min(1,maxD/Math.max(cw,ch)),o=document.createElement('canvas');
+  o.width=Math.max(1,Math.round(cw*s));o.height=Math.max(1,Math.round(ch*s));
+  o.getContext('2d').drawImage(rc,cx,cy,cw,ch,0,0,o.width,o.height);
+  applyFilter(o,f);return o}
+
+function build(p){const cv=process(p.img,p.rot,p.filt,p.c,2000);p.out=cv.toDataURL('image/jpeg',.92);p.w=cv.width;p.h=cv.height}
+
+async function addFiles(files,openEd){
+  let last=-1;
+  for(const f of files){
+    try{const img=await loadFile(f);const p={img,rot:0,filt:'clear',c:{...Z}};build(p);pages.push(p);last=pages.length-1}
+    catch(e){toast('படத்தை திறக்க முடியவில்லை')}}
+  list();if(openEd&&last>=0)openEd_(last)}
+
+function list(){
+  const g=$('#grid');g.innerHTML='';
+  $('#empty').style.display=pages.length?'none':'block';
+  $('#out').style.display=pages.length?'block':'none';
+  pages.forEach((p,i)=>{
+    const d=document.createElement('div');d.className='pg';
+    const im=document.createElement('img');im.src=p.out;im.onclick=()=>openEd_(i);
+    const n=document.createElement('div');n.className='n';n.textContent='பக்கம் '+(i+1);
+    const m=document.createElement('div');m.className='mini';
+    [['✏️',()=>openEd_(i)],['⬅',()=>mv(i,-1)],['➡',()=>mv(i,1)],['JPG',()=>saveJpg(i)],['🗑',()=>{pages.splice(i,1);list()}]].forEach(([t,fn])=>{
+      const b=document.createElement('button');b.textContent=t;b.onclick=fn;m.appendChild(b)});
+    d.append(im,n,m);g.appendChild(d)});
+  if(!$('#fn').value)$('#fn').value='scan-'+new Date().toISOString().slice(0,10)}
+
+function mv(i,d){const j=i+d;if(j<0||j>=pages.length)return;[pages[i],pages[j]]=[pages[j],pages[i]];list()}
+
+function dataToBlob(u){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
+
+async function saveBlob(name,blob,type,share){
+  if(share&&navigator.canShare){
+    const f=new File([blob],name,{type});
+    if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(e){if(e.name==='AbortError')return}}}
+  if(DL){try{const r=await DL.save({filename:name,data:blob});toast('சேமிக்கப்பட்டது ✔');return}
+    catch(e){toast(e&&e.code==='declined'?'ரத்து செய்யப்பட்டது':e&&e.code==='host_unavailable'?'இந்த ஆப்பில் சேமிக்க முடியாது; பிரவுசரில் திறக்கவும்':'சேமிக்க முடியவில்லை');return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('பதிவிறக்கம் தொடங்கியது')}
+
+function fname(){return ($('#fn').value.trim()||'scan').replace(/[\\\/:*?"<>|]/g,'-')}
+function saveJpg(i){saveBlob(fname()+'-'+(i+1)+'.jpg',dataToBlob(pages[i].out),'image/jpeg',false)}
+
+async function pdf(share){
+  if(!pages.length)return;
+  if(!window.jspdf){toast('PDF நூலகம் ஏற்றப்படவில்லை. இணையத்தை சரிபார்க்கவும்');return}
+  const {jsPDF}=window.jspdf,mode=$('#psz').value,mg=+$('#pmg').value;let doc;
+  toast('PDF உருவாக்கப்படுகிறது…');await new Promise(r=>setTimeout(r,30));
+  pages.forEach((p,i)=>{
+    const land=p.w>p.h,o=land?'l':'p';
+    if(mode==='a4'){
+      if(i===0)doc=new jsPDF({unit:'mm',format:'a4',orientation:o});else doc.addPage('a4',o);
+      const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),s=Math.min((W-2*mg)/p.w,(H-2*mg)/p.h),w=p.w*s,h=p.h*s;
+      doc.addImage(p.out,'JPEG',(W-w)/2,(H-h)/2,w,h)}
+    else{const w=p.w*.2646,h=p.h*.2646;
+      if(i===0)doc=new jsPDF({unit:'mm',format:[w,h],orientation:o});else doc.addPage([w,h],o);
+      doc.addImage(p.out,'JPEG',0,0,w,h)}});
+  await saveBlob(fname()+'.pdf',doc.output('blob'),'application/pdf',share)}
+
+/* editor */
+function openEd_(i){
+  const p=pages[i];ed={i,rot:p.rot,filt:p.filt,c:{...p.c},small:shrink(p.img,900)};
+  $('#eTitle').textContent='பக்கம் '+(i+1);
+  $('#cT').value=ed.c.t;$('#cB').value=ed.c.b;$('#cL').value=ed.c.l;$('#cR').value=ed.c.r;
+  $('#ed').classList.add('on');drawEd()}
+function drawEd(){
+  const cv=process(ed.small,ed.rot,ed.filt,Z,900),t=$('#edc');
+  t.width=cv.width;t.height=cv.height;t.getContext('2d').drawImage(cv,0,0);
+  document.querySelectorAll('#fchips .chip').forEach(b=>b.classList.toggle('on',b.dataset.f===ed.filt));
+  ovl()}
+function ovl(){const c=$('#crop').style;c.left=ed.c.l+'%';c.right=ed.c.r+'%';c.top=ed.c.t+'%';c.bottom=ed.c.b+'%'}
+document.querySelectorAll('#fchips .chip').forEach(b=>b.onclick=()=>{ed.filt=b.dataset.f;drawEd()});
+$('#rL').onclick=()=>{ed.rot=(ed.rot+270)%360;drawEd()};
+$('#rR').onclick=()=>{ed.rot=(ed.rot+90)%360;drawEd()};
+[['cT','t'],['cB','b'],['cL','l'],['cR','r']].forEach(([id,k])=>$('#'+id).oninput=e=>{ed.c[k]=+e.target.value;ovl()});
+$('#eCancel').onclick=()=>{$('#ed').classList.remove('on');ed=null};
+$('#eOk').onclick=()=>{const p=pages[ed.i];p.rot=ed.rot;p.filt=ed.filt;p.c={...ed.c};build(p);$('#ed').classList.remove('on');ed=null;list()};
+
+$('#bCam').onclick=()=>$('#fCam').click();
+$('#bGal').onclick=()=>$('#fGal').click();
+$('#fCam').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)addFiles(f,true)};
+$('#fGal').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)addFiles(f,false)};
+$('#bPdf').onclick=()=>pdf(false);
+$('#bShare').onclick=()=>pdf(true);
+$('#bClr').onclick=()=>{if($('#bClr').dataset.s){pages=[];list();$('#bClr').textContent='🗑️ அனைத்தையும் அழி';delete $('#bClr').dataset.s}
+  else{$('#bClr').dataset.s=1;$('#bClr').textContent='உறுதி? மீண்டும் அழுத்தவும்';setTimeout(()=>{$('#bClr').textContent='🗑️ அனைத்தையும் அழி';delete $('#bClr').dataset.s},3000)}};
+list();
+</script>
+</body>
+</html>
